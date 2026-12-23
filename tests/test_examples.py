@@ -166,3 +166,23 @@ def test_ice_soccer_body_frame_and_phase_features() -> None:
     for sub in ("train-soccer", "eval", "render"):
         args = parser.parse_args([sub, "--microduck-rl", "/tmp/microduck_rl"])
         assert args.cmd == sub
+
+
+def test_v2_express_three_reference_workloads() -> None:
+    """CleanJepa 2.0 Milestone 1 reference workloads pass visibility and equivalence checks on CPU."""
+    path = Path(__file__).resolve().parent.parent / "examples" / "v2_express" / "workloads.py"
+    spec = importlib.util.spec_from_file_location("v2_express_workloads", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    out = mod.main(["--device", "cpu", "--steps", "2"])
+    assert out["masked"]["loop_vs_packed_equiv"] is True
+    assert out["masked"]["isolated_visibility_passed"] is True
+    assert out["masked"]["joint_leak_detected"] is True
+    assert out["multiview"]["view_isolation_passed"] is True
+    assert out["multiview"]["pooled_bn_leak_detected"] is True
+    assert out["action"]["causal_visibility_passed"] is True
+    assert out["action"]["bidirectional_leak_detected"] is True
+    assert out["action"]["branch_prefix_match"] is True
+    assert out["action"]["branch_future_diverged"] is True
